@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lern-Abenteuer Sammlung</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Exo+2:wght@400;700&family=Patrick+Hand&display=swap');
+        
+        body { background-color: #0f172a; color: white; font-family: 'Exo 2', sans-serif; }
+        .game-card { transition: all 0.3s; }
+        .game-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        /* Agenten Style */
+        .scanlines { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1)); background-size: 100% 4px; z-index: 50; }
+        .tech-font { font-family: 'Share Tech Mono', monospace; }
+        .typing::after { content: '▋'; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ==========================================
+        // SPIEL 1: MATHE MEISTER
+        // ==========================================
+        const MatheGame = ({ onBack }) => {
+            const [score, setScore] = useState(0);
+            const [question, setQuestion] = useState(null);
+            const [feedback, setFeedback] = useState(null);
+
+            const generateQuestion = () => {
+                const types = ['weight', 'length', 'volume'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                let q, a, uFrom, uTo, opts;
+
+                const rand = (min, max) => Math.floor(Math.random() * (max - min + 1) + min);
+
+                if (type === 'weight') {
+                    const val = rand(1, 10);
+                    if (Math.random() > 0.5) { q = `${val} kg`; a = val * 1000; uTo = 'g'; }
+                    else { q = `${val} t`; a = val * 1000; uTo = 'kg'; }
+                } else if (type === 'length') {
+                    const val = rand(1, 20);
+                    if (Math.random() > 0.5) { q = `${val} cm`; a = val * 10; uTo = 'mm'; }
+                    else { q = `${val} m`; a = val * 100; uTo = 'cm'; }
+                } else {
+                    const val = rand(1, 10);
+                    q = `${val} l`; a = val * 1000; uTo = 'ml';
+                }
+
+                // Optionen generieren
+                const correct = a;
+                const wrong1 = correct * 10;
+                const wrong2 = correct / 10;
+                const wrong3 = correct + rand(1,5) * 10;
+                opts = [correct, wrong1, wrong2, wrong3].sort(() => Math.random() - 0.5);
+
+                setQuestion({ text: q, unit: uTo, answer: correct, options: opts });
+            };
+
+            useEffect(() => generateQuestion(), []);
+
+            const handleAnswer = (val) => {
+                if (val === question.answer) {
+                    setFeedback('richtig');
+                    setScore(s => s + 10);
+                    setTimeout(() => { setFeedback(null); generateQuestion(); }, 1000);
+                } else {
+                    setFeedback('falsch');
+                    setTimeout(() => setFeedback(null), 1000);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-blue-50 text-slate-800 p-4 flex flex-col items-center">
+                    <div className="w-full max-w-md flex justify-between items-center mb-8">
+                        <button onClick={onBack} className="bg-slate-200 p-2 rounded-lg font-bold">🏠 Menü</button>
+                        <div className="text-xl font-bold text-blue-600">Punkte: {score}</div>
+                    </div>
+                    
+                    <div className="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md text-center">
+                        <h2 className="text-slate-400 font-bold uppercase mb-4">Rechne um in {question?.unit}</h2>
+                        <div className="text-5xl font-black mb-8">{question?.text} = ?</div>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                            {question?.options.map((opt, i) => (
+                                <button key={i} onClick={() => handleAnswer(opt)} 
+                                    className={`p-4 rounded-xl text-xl font-bold border-b-4 active:scale-95 transition-all
+                                    ${feedback === 'richtig' && opt === question.answer ? 'bg-green-500 text-white border-green-700' : 
+                                      feedback === 'falsch' ? 'bg-red-100 text-red-500 border-red-200' : 'bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-200'}`}>
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                        {feedback === 'richtig' && <div className="mt-4 text-green-500 font-bold text-xl animate-bounce">Super! 🎉</div>}
+                        {feedback === 'falsch' && <div className="mt-4 text-red-500 font-bold">Leider falsch!</div>}
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // SPIEL 2: FRANZÖSISCH PROFI
+        // ==========================================
+        const FranzGame = ({ onBack }) => {
+            const WORDS = [
+                { fr: "D'abord", de: "Zuerst" },
+                { fr: "Puis", de: "Dann" },
+                { fr: "Après", de: "Danach" },
+                { fr: "Finalement", de: "Schliesslich" },
+                { fr: "De", de: "Von" },
+                { fr: "Garder", de: "Behalten" },
+                { fr: "Peut-être", de: "Vielleicht" }
+            ];
+            
+            const [current, setCurrent] = useState(0);
+            const [options, setOptions] = useState([]);
+            const [feedback, setFeedback] = useState(null);
+
+            useEffect(() => {
+                generateRound();
+            }, [current]);
+
+            const generateRound = () => {
+                const correct = WORDS[current % WORDS.length];
+                const others = WORDS.filter(w => w.fr !== correct.fr).sort(() => Math.random() - 0.5).slice(0, 3);
+                const opts = [...others, correct].sort(() => Math.random() - 0.5);
+                setOptions(opts);
+            };
+
+            const check = (opt) => {
+                const correct = WORDS[current % WORDS.length];
+                if (opt.fr === correct.fr) {
+                    setFeedback('correct');
+                    setTimeout(() => {
+                        setFeedback(null);
+                        setCurrent(c => c + 1);
+                    }, 1000);
+                } else {
+                    setFeedback('wrong');
+                    setTimeout(() => setFeedback(null), 1000);
+                }
+            };
+
+            const word = WORDS[current % WORDS.length];
+
+            return (
+                <div className="min-h-screen bg-indigo-50 text-slate-800 p-4 flex flex-col items-center">
+                    <div className="w-full max-w-md flex justify-between items-center mb-8">
+                        <button onClick={onBack} className="bg-white p-2 rounded-lg font-bold shadow">🏠 Menü</button>
+                        <div className="font-bold text-indigo-600">Wort {current + 1}</div>
+                    </div>
+
+                    <div className="bg-white rounded-3xl shadow-xl p-8 w-full max-w-md text-center border-b-8 border-indigo-200">
+                        <h2 className="text-sm text-slate-400 font-bold uppercase mb-2">Was heißt auf Deutsch:</h2>
+                        <h1 className="text-4xl font-extrabold text-indigo-900 mb-8">{word.fr}</h1>
+
+                        <div className="grid gap-3">
+                            {options.map((opt, i) => (
+                                <button key={i} onClick={() => check(opt)}
+                                    className={`p-4 rounded-xl text-lg font-bold border-2 text-left transition-all
+                                    ${feedback === 'correct' && opt.fr === word.fr ? 'bg-green-100 border-green-500 text-green-800' : 
+                                      'bg-slate-50 border-slate-200 hover:border-indigo-300 text-slate-700'}`}>
+                                    {opt.de}
+                                </button>
+                            ))}
+                        </div>
+                        {feedback === 'correct' && <div className="mt-4 text-green-600 font-bold">Richtig! Très bien! 🇫🇷</div>}
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // SPIEL 3: AGENTEN MISSION (ULTIMATE)
+        // ==========================================
+        const AgentGame = ({ onBack }) => {
+            const [step, setStep] = useState('start');
+            const [inv, setInv] = useState([]);
+            
+            const STORY = {
+                start: {
+                    title: "Mission Start",
+                    text: ["Agent! Griesgram plant etwas im Keller.", "Wir brauchen dich.", "Bist du bereit?"],
+                    choices: [{txt: "Mission starten", next: "tuer1"}]
+                },
+                tuer1: {
+                    title: "Sicherheitstür",
+                    text: ["Code benötigt: Gewichts-Check.", "Rechne: 5 kg = ??? g"],
+                    input: "5000",
+                    next: "flur"
+                },
+                flur: {
+                    title: "Der Flur",
+                    text: ["Du bist drin. Es ist dunkel.", "Vor dir ist ein Schild: 'GARDER LE SILENCE'", "Was bedeutet 'Garder'?"],
+                    choices: [
+                        {txt: "Rennen", next: "fail"},
+                        {txt: "Behalten / Bewahren", next: "hub"}
+                    ]
+                },
+                hub: {
+                    title: "Die Kreuzung",
+                    text: ["Gut gemacht. Wohin jetzt?", "Links: Labor (Braucht Code)", "Rechts: Archiv (Braucht Code)"],
+                    choices: [
+                        {txt: "Labor (Volumen)", next: "labor_gate"},
+                        {txt: "Archiv (Länge)", next: "archiv_gate"},
+                        {txt: "Zur Zentrale (Finale)", next: "finale_gate"}
+                    ]
+                },
+                labor_gate: {
+                    title: "Labor Tür",
+                    text: ["Fülle exakt einen halben Liter (1/2 l) ein.", "Eingabe in ml:"],
+                    input: "500",
+                    next: "labor_loot"
+                },
+                labor_loot: {
+                    title: "Im Labor",
+                    text: ["Du findest einen blauen Kristall!", "Item: KRISTALL erhalten."],
+                    item: "Kristall",
+                    choices: [{txt: "Zurück", next: "hub"}]
+                },
+                archiv_gate: {
+                    title: "Archiv Tür",
+                    text: ["Wie viele cm sind 4 Meter?"],
+                    input: "400",
+                    next: "archiv_loot"
+                },
+                archiv_loot: {
+                    title: "Im Archiv",
+                    text: ["Du findest eine Code-Karte!", "Item: KARTE erhalten."],
+                    item: "Karte",
+                    choices: [{txt: "Zurück", next: "hub"}]
+                },
+                finale_gate: {
+                    title: "Panzertür",
+                    text: ["Du brauchst KRISTALL und KARTE.", "Hast du beides?"],
+                    checkItems: ["Kristall", "Karte"],
+                    next: "end_riddle",
+                    failNext: "hub"
+                },
+                end_riddle: {
+                    title: "Letztes Passwort",
+                    text: ["Gitter verschlossen.", "Passwort: Übersetzung von 'D'ABORD'"],
+                    input: "zuerst",
+                    next: "win"
+                },
+                win: {
+                    title: "GEWONNEN!",
+                    text: ["Du hast Griesgram enttarnt.", "Er ist ein guter Agent!", "Mission erfüllt."],
+                    choices: [{txt: "Neustart", next: "start"}]
+                },
+                fail: {
+                    title: "ALARM!",
+                    text: ["Du wurdest erwischt.", "Mission gescheitert."],
+                    choices: [{txt: "Neustart", next: "start"}]
+                }
+            };
+
+            const [inp, setInp] = useState("");
+            const current = STORY[step];
+
+            useEffect(() => {
+                if(current.item && !inv.includes(current.item)) setInv([...inv, current.item]);
+            }, [step]);
+
+            const handleNext = (next) => {
+                setStep(next);
+                setInp("");
+            };
+
+            const handleCheck = () => {
+                if (current.input) {
+                    if (inp.toLowerCase() === current.input) handleNext(current.next);
+                    else alert("Falsch! Zugriff verweigert.");
+                } else if (current.checkItems) {
+                    const missing = current.checkItems.some(i => !inv.includes(i));
+                    if (missing) {
+                        alert("Dir fehlen Items! Suche im Labor und Archiv.");
+                        handleNext(current.failNext);
+                    } else handleNext(current.next);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-black text-green-400 font-mono p-4 flex flex-col items-center">
+                    <div className="scanlines"></div>
+                    <div className="w-full max-w-lg border border-green-800 p-4 rounded bg-gray-900 z-10">
+                        <div className="flex justify-between border-b border-green-800 pb-2 mb-4">
+                            <span>MISSION: WISSEN</span>
+                            <button onClick={onBack} className="bg-red-900 text-white px-2 text-xs">ABBRUCH</button>
+                        </div>
+                        
+                        <h1 className="text-2xl font-bold mb-4 text-white">{current.title}</h1>
+                        <div className="space-y-2 mb-6">
+                            {current.text.map((t,i) => <p key={i}>{t}</p>)}
+                        </div>
+
+                        {current.input && (
+                            <div className="mb-4">
+                                <input type="text" value={inp} onChange={e=>setInp(e.target.value)} 
+                                    className="bg-black border border-green-500 p-2 w-full text-center outline-none" placeholder="EINGABE"/>
+                                <button onClick={handleCheck} className="w-full bg-green-900 text-white mt-2 p-2 hover:bg-green-700">OK</button>
+                            </div>
+                        )}
+
+                        {current.choices && current.choices.map((c, i) => (
+                            <button key={i} onClick={() => handleNext(c.next)} 
+                                className="w-full border border-green-600 p-3 mb-2 text-left hover:bg-green-900 transition-colors">
+                                {c.txt}
+                            </button>
+                        ))}
+
+                        {current.checkItems && (
+                            <button onClick={handleCheck} className="w-full bg-blue-900 text-white p-3 border border-blue-500">
+                                ITEMS EINSETZEN
+                            </button>
+                        )}
+
+                        <div className="mt-8 text-xs text-gray-500">INV: {inv.join(', ') || "LEER"}</div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // HAUPTMENÜ (APP)
+        // ==========================================
+        const App = () => {
+            const [mode, setMode] = useState('menu');
+
+            if (mode === 'mathe') return <MatheGame onBack={() => setMode('menu')} />;
+            if (mode === 'franz') return <FranzGame onBack={() => setMode('menu')} />;
+            if (mode === 'agent') return <AgentGame onBack={() => setMode('menu')} />;
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-br from-slate-900 to-slate-800">
+                    <h1 className="text-4xl md:text-6xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 text-center drop-shadow-lg" style={{fontFamily: 'Orbitron'}}>
+                        Lern-Zentrale
+                    </h1>
+                    <p className="text-slate-400 mb-12 text-center">Wähle deine Mission!</p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
+                        
+                        <div onClick={() => setMode('mathe')} className="game-card bg-slate-800 p-8 rounded-3xl border-2 border-blue-500 cursor-pointer group text-center">
+                            <div className="text-6xl mb-4 group-hover:scale-110 transition-transform">🧮</div>
+                            <h2 className="text-2xl font-bold text-blue-400 mb-2">Mathe Meister</h2>
+                            <p className="text-slate-400 text-sm">Gewichte, Längen & Hohlmaße trainieren.</p>
+                        </div>
+
+                        <div onClick={() => setMode('franz')} className="game-card bg-slate-800 p-8 rounded-3xl border-2 border-indigo-500 cursor-pointer group text-center">
+                            <div className="text-6xl mb-4 group-hover:scale-110 transition-transform">🇫🇷</div>
+                            <h2 className="text-2xl font-bold text-indigo-400 mb-2">Französisch</h2>
+                            <p className="text-slate-400 text-sm">Vokabeln lernen für die Schule.</p>
+                        </div>
+
+                        <div onClick={() => setMode('agent')} className="game-card bg-slate-800 p-8 rounded-3xl border-2 border-emerald-500 cursor-pointer group text-center relative overflow-hidden">
+                            <div className="text-6xl mb-4 group-hover:scale-110 transition-transform">🕵️</div>
+                            <h2 className="text-2xl font-bold text-emerald-400 mb-2">Agenten Mission</h2>
+                            <p className="text-slate-400 text-sm">Das ultimative Abenteuer.</p>
+                            <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded font-bold animate-pulse">NEU</div>
+                        </div>
+
+                    </div>
+                    
+                    <div className="mt-12 text-slate-600 text-xs">Viel Spaß beim Lernen!</div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
+
